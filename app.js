@@ -44,11 +44,23 @@ function render() {
 function setAuthenticated(session) {
   state.session = session;
   const loggedIn = Boolean(session);
-  $('authCard').hidden = loggedIn;
+  $('authCard').hidden = true;
   $('accountCard').hidden = !loggedIn;
   $('workbenchContent').hidden = !loggedIn;
   document.querySelectorAll('.summary-grid, .action-card, .checklist-card, .progress-card').forEach((el) => { el.hidden = !loggedIn; });
-  if (loggedIn) $('accountEmail').textContent = session.user.email || '已登录账号';
+  if (loggedIn) $('accountEmail').textContent = session.user.is_anonymous ? '本机匿名账号' : (session.user.email || '已登录账号');
+}
+
+async function startAnonymousSession() {
+  const { data: existing } = await supabase.auth.getSession();
+  if (existing.session) return setAuthenticated(existing.session);
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) {
+    $('authCard').hidden = false;
+    await showAuthMessage(`暂时无法自动进入：${error.message}。请在 Supabase 开启匿名登录后刷新。`);
+    return;
+  }
+  setAuthenticated(data.session);
 }
 
 async function ensureMonth() {
@@ -123,6 +135,6 @@ $('generateButton').addEventListener('click', () => {
 updateMonth($('monthInput').value);
 render();
 
-supabase.auth.getSession().then(({ data }) => setAuthenticated(data.session));
+startAnonymousSession();
 supabase.auth.onAuthStateChange((_event, session) => setAuthenticated(session));
 
