@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f6f7fb" />
   <title>报销截图工作台</title>
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -17,7 +18,31 @@
       <button class="icon-button" type="button" aria-label="账户设置">◉</button>
     </header>
 
-    <section class="month-card card">
+    <section id="authCard" class="card auth-card">
+      <div class="section-heading">
+        <div>
+          <h2>登录云端工作台</h2>
+          <p>登录后，报销数据和截图只属于你的账号。</p>
+        </div>
+        <span class="lock-badge">🔒 私有</span>
+      </div>
+      <form id="authForm" class="auth-form">
+        <input id="emailInput" type="email" placeholder="邮箱" autocomplete="email" required />
+        <input id="passwordInput" type="password" placeholder="密码" autocomplete="current-password" required />
+        <div class="auth-buttons">
+          <button class="generate-button" type="submit">登录</button>
+          <button id="signUpButton" class="secondary-button" type="button">注册账号</button>
+        </div>
+      </form>
+      <p id="authMessage" class="generate-hint"></p>
+    </section>
+
+    <section id="accountCard" class="account-card card" hidden>
+      <span>已登录：<strong id="accountEmail"></strong></span>
+      <button id="logoutButton" class="text-button" type="button">退出</button>
+    </section>
+
+    <section class="month-card card" id="workbenchContent">
       <div>
         <span class="muted">当前报销月份</span>
         <strong id="monthLabel">2026年12月</strong>
