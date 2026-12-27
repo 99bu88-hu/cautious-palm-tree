@@ -93,7 +93,8 @@ $('authForm').addEventListener('submit', async (event) => {
 $('signUpButton').addEventListener('click', async () => {
   const email = $('emailInput').value.trim();
   const password = $('passwordInput').value;
-  if (!email || password.length < 6) return showAuthMessage('请输入邮箱，密码至少 6 位。');
+  if (!email) return showAuthMessage('请先填写邮箱。');
+  if (password.length < 6) return showAuthMessage('密码至少需要 6 位。');
   const { error } = await supabase.auth.signUp({ email, password });
   await showAuthMessage(error ? `注册失败：${error.message}` : '注册成功，请查收验证邮件后再登录。');
 });
