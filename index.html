@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f7fb" />
+  <title>报销截图工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">个人私有工作台</p>
+        <h1>报销截图汇总</h1>
+      </div>
+      <button class="icon-button" type="button" aria-label="账户设置">◉</button>
+    </header>
+
+    <section class="month-card card">
+      <div>
+        <span class="muted">当前报销月份</span>
+        <strong id="monthLabel">2026年12月</strong>
+      </div>
+      <label class="month-picker">
+        <span>切换</span>
+        <input id="monthInput" type="month" value="2026-12" />
+      </label>
+    </section>
+
+    <section class="summary-grid" aria-label="核对概况">
+      <article class="metric-card"><span>明细项目</span><strong id="totalItems">0</strong></article>
+      <article class="metric-card"><span>已匹配</span><strong class="green" id="matchedItems">0</strong></article>
+      <article class="metric-card"><span>待处理</span><strong class="orange" id="pendingItems">0</strong></article>
+      <article class="metric-card"><span>问题项</span><strong class="red" id="issueItems">0</strong></article>
+    </section>
+
+    <section class="action-card card">
+      <div class="section-heading">
+        <div>
+          <h2>开始录入</h2>
+          <p>先导入明细表，再持续上传消费截图。</p>
+        </div>
+        <span class="lock-badge">🔒 私有</span>
+      </div>
+      <div class="upload-actions">
+        <label class="upload-button primary">
+          <input id="detailInput" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" />
+          <span class="upload-icon">＋</span>
+          <span>导入报销明细表</span>
+          <small>PDF 或照片</small>
+        </label>
+        <label class="upload-button secondary">
+          <input id="receiptInput" type="file" accept="image/*" multiple />
+          <span class="upload-icon">⌁</span>
+          <span>上传支付截图</span>
+          <small>可多张选择</small>
+        </label>
+      </div>
+      <div class="notice">上传后仅进入当前月份，系统会在核对清单中标记待匹配状态。</div>
+    </section>
+
+    <section class="card checklist-card">
+      <div class="section-heading">
+        <div>
+          <h2>核对清单</h2>
+          <p>按明细表顺序展示，多余截图不进入汇总。</p>
+        </div>
+        <button id="filterButton" class="text-button" type="button">全部⌄</button>
+      </div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">▤</div>
+        <strong>还没有报销明细</strong>
+        <span>先上传一份明细表开始核对</span>
+      </div>
+      <div id="checklist" class="checklist" hidden></div>
+    </section>
+
+    <section class="card progress-card">
+      <div class="section-heading">
+        <div>
+          <h2>生成前检查</h2>
+          <p>全部确认后才能输出 Word 汇总。</p>
+        </div>
+      </div>
+      <div class="check-row"><span>缺图项目</span><strong id="missingCount">0</strong></div>
+      <div class="check-row"><span>金额差异</span><strong id="differenceCount">0</strong></div>
+      <div class="check-row"><span>重复/退款待排除</span><strong id="duplicateCount">0</strong></div>
+      <button id="generateButton" class="generate-button" type="button" disabled>确认核对后生成 Word</button>
+      <p class="generate-hint">当前仅为工作台原型，未连接云端存储。</p>
+    </section>
+
+    <footer>报销截图工作台 · 数据按月份管理</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+
