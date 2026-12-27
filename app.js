@@ -1,4 +1,7 @@
-const state = { items: [], receipts: 0 };
+const SUPABASE_URL = 'https://czuhcvjxwgkulduqztba.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_FJvJZXlN3WKNI0LXmwpxBQ_SmMbhouQ';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const state = { items: [], receipts: 0, session: null };
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,18 +41,79 @@ function render() {
   `).join('');
 }
 
+function setAuthenticated(session) {
+  state.session = session;
+  const loggedIn = Boolean(session);
+  $('authCard').hidden = loggedIn;
+  $('accountCard').hidden = !loggedIn;
+  $('workbenchContent').hidden = !loggedIn;
+  document.querySelectorAll('.summary-grid, .action-card, .checklist-card, .progress-card').forEach((el) => { el.hidden = !loggedIn; });
+  if (loggedIn) $('accountEmail').textContent = session.user.email || '已登录账号';
+}
+
+async function ensureMonth() {
+  const value = $('monthInput').value;
+  const monthKey = `${value}-01`;
+  const { data, error } = await supabase.from('reimbursement_months')
+    .upsert({ user_id: state.session.user.id, month_key: monthKey }, { onConflict: 'user_id,month_key' })
+    .select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+
+async function uploadFiles(files, type) {
+  if (!state.session || !files.length) return;
+  const monthId = await ensureMonth();
+  for (const file of files) {
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
+    const path = `${state.session.user.id}/${$('monthInput').value}/${Date.now()}-${safeName}`;
+    const upload = await supabase.storage.from('receipts').upload(path, file, { upsert: false });
+    if (upload.error) throw upload.error;
+    const { error } = await supabase.from('payment_receipts').insert({
+      month_id: monthId,
+      user_id: state.session.user.id,
+      file_path: path,
+      purpose: type === 'detail' ? '报销明细表' : '支付截图',
+      status: 'unmatched'
+    });
+    if (error) throw error;
+  }
+}
+
+async function showAuthMessage(message) { $('authMessage').textContent = message; }
+
+$('authForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const email = $('emailInput').value.trim();
+  const password = $('passwordInput').value;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) await showAuthMessage('登录失败：请检查邮箱和密码。');
+});
+
+$('signUpButton').addEventListener('click', async () => {
+  const email = $('emailInput').value.trim();
+  const password = $('passwordInput').value;
+  if (!email || password.length < 6) return showAuthMessage('请输入邮箱，密码至少 6 位。');
+  const { error } = await supabase.auth.signUp({ email, password });
+  await showAuthMessage(error ? `注册失败：${error.message}` : '注册成功，请查收验证邮件后再登录。');
+});
+
+$('logoutButton').addEventListener('click', () => supabase.auth.signOut());
+
 $('monthInput').addEventListener('change', (event) => updateMonth(event.target.value));
 $('detailInput').addEventListener('change', (event) => {
   if (!event.target.files.length) return;
-  state.items = [
-    { title: '示例无票项目（待从明细表识别）', person: '指定人员', amount: '待识别', note: event.target.files[0].name, status: 'pending' }
-  ];
-  render();
+  uploadFiles(event.target.files, 'detail').then(() => {
+    state.items = [{ title: '报销明细表（待识别）', person: '待解析', amount: '待识别', note: event.target.files[0].name, status: 'pending' }];
+    render();
+  }).catch((error) => showAuthMessage(`上传失败：${error.message}`));
 });
 $('receiptInput').addEventListener('change', (event) => {
   state.receipts += event.target.files.length;
-  if (state.items.length) state.items[0].note = `已上传 ${state.receipts} 张截图，待匹配`;
-  render();
+  uploadFiles(event.target.files, 'receipt').then(() => {
+    if (state.items.length) state.items[0].note = `已上传 ${state.receipts} 张截图，待匹配`;
+    render();
+  }).catch((error) => showAuthMessage(`上传失败：${error.message}`));
 });
 $('generateButton').addEventListener('click', () => {
   window.alert('生成前仍需接入云端核对与 Word 导出服务。');
@@ -57,4 +121,7 @@ $('generateButton').addEventListener('click', () => {
 
 updateMonth($('monthInput').value);
 render();
+
+supabase.auth.getSession().then(({ data }) => setAuthenticated(data.session));
+supabase.auth.onAuthStateChange((_event, session) => setAuthenticated(session));
 
